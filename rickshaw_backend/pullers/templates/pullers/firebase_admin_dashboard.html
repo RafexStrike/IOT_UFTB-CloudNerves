@@ -1,0 +1,52 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+<h2>Firebase Admin Dashboard</h2>
+
+<h3>Pullers</h3>
+<table border="1" style="width:100%; margin-bottom:20px;">
+  <tr>
+    <th>Name</th>
+    <th>Mobile</th>
+    <th>Points</th>
+    <th>History</th>
+  </tr>
+  {% for puller in pullers %}
+  <tr>
+    <td>{{ puller.name }}</td>
+    <td>{{ puller.mobile }}</td>
+    <td>{{ puller.points }}</td>
+    <td>{{ puller.history|join:", " }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h3>Rides</h3>
+<table border="1" style="width:100%;">
+  <tr>
+    <th>Ride ID</th>
+    <th>Destination</th>
+    <th>Booth</th>
+    <th>Status</th>
+    <th>Puller</th>
+    <th>Actions</th>
+  </tr>
+  {% for ride_id, ride in rides.items %}
+  <tr>
+    <td>{{ ride_id }}</td>
+    <td>{{ ride.destination }}</td>
+    <td>{{ ride.booth_id }}</td>
+    <td>{{ ride.status }}</td>
+    <td>{{ ride.puller_id|default:"-" }}</td>
+    <td>
+      {% if ride.status == "requested" %}
+        <a href="{% url 'admin:firebase_accept' ride_id %}?puller_id={{ ride.puller_id }}">Accept</a>
+      {% elif ride.status == "accepted" %}
+        <a href="{% url 'admin:firebase_pickup' ride_id %}">Pickup</a>
+      {% elif ride.status == "picked_up" %}
+        <a href="{% url 'admin:firebase_complete' ride_id %}?puller_id={{ ride.puller_id }}">Complete</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

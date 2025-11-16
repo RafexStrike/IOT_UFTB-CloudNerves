@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h2>Ride History</h2>
+<a href="/dashboard/" class="btn-logout">Back to Dashboard</a>
+
+{% if history %}
+  {% for ride in history %}
+  <div class="ride-card">
+    <div class="ride-info">
+      <p><strong>Destination:</strong> {{ ride.destination }}</p>
+      <p><strong>Booth:</strong> {{ ride.booth_id }}</p>
+      <p><strong>Status:</strong> {{ ride.status }}</p>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <p>No ride history.</p>
+{% endif %}
+
+{% endblock %}

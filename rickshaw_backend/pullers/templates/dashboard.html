@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h2>Welcome, {{ puller_name }}</h2>
+<p>Your Points: <strong id="points-display">{{ points }}</strong></p>
+<a href="{% url 'logout' %}" class="btn-logout">Logout</a>
+
+<h3>Pending Rides</h3>
+<div id="rides-container">
+  <!-- rides will be dynamically loaded here -->
+</div>
+
+<a href="{% url 'history' %}" class="btn-logout" style="background:#17a2b8;">View History</a>
+
+<script>
+  const ridesContainer = document.getElementById('rides-container');
+  const pointsDisplay = document.getElementById('points-display');
+
+  // Function to fetch rides from server
+  async function fetchRides() {
+    const response = await fetch("{% url 'dashboard_data' %}");
+    const data = await response.json();
+    ridesContainer.innerHTML = ''; // clear container
+
+    if(Object.keys(data).length === 0) {
+      ridesContainer.innerHTML = '<p>No pending rides.</p>';
+      return;
+    }
+
+    for(const [ride_id, ride] of Object.entries(data)) {
+      const card = document.createElement('div');
+      card.className = 'ride-card';
+      card.innerHTML = `
+        <div class="ride-info">
+          <p><strong>Destination:</strong> ${ride.destination}</p>
+          <p><strong>Booth:</strong> ${ride.booth_id}</p>
+          <p><strong>Status:</strong> <span id="status-${ride_id}">${ride.status}</span></p>
+        </div>
+        <div class="ride-actions" id="actions-${ride_id}">
+          ${ride.status === 'requested' ? 
+            `<button class="btn-accept" onclick="acceptRide('${ride_id}')">Accept</button>` : ''}
+          ${ride.status === 'accepted' ? 
+            `<button class="btn-accept" onclick="pickupRide('${ride_id}')">Pickup</button>` : ''}
+          ${ride.status === 'picked_up' ? 
+            `<button class="btn-accept" onclick="completeRide('${ride_id}')">Complete</button>` : ''}
+        </div>
+      `;
+      ridesContainer.appendChild(card);
+    }
+  }
+
+  // Poll every 3 seconds
+  setInterval(fetchRides, 3000);
+  fetchRides(); // initial load
+
+  // Functions to handle button clicks
+  async function acceptRide(ride_id) {
+    await fetch(`/accept/${ride_id}/`, {method: 'POST', headers:{'X-CSRFToken':'{{ csrf_token }}'}});
+    fetchRides();
+  }
+
+  async function pickupRide(ride_id) {
+    await fetch(`/pickup/${ride_id}/`, {method: 'POST', headers:{'X-CSRFToken':'{{ csrf_token }}'}});
+    fetchRides();
+  }
+
+  async function completeRide(ride_id) {
+    const response = await fetch(`/complete/${ride_id}/`, {method: 'POST', headers:{'X-CSRFToken':'{{ csrf_token }}'}});
+    const data = await response.json();
+
+    fetchRides();
+
+    // Update points dynamically after completion
+    if(data.success && data.points !== undefined){
+      pointsDisplay.textContent = data.points;
+    }
+  }
+
+</script>
+{% endblock %}
